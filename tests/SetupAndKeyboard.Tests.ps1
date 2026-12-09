@@ -67,9 +67,9 @@ try {
     $env:ProgramFiles = Join-Path $tempRoot 'Program Files'
     $legacy = Join-Path $tempRoot 'old-java'
     $valid = Join-Path $env:ProgramFiles 'Eclipse Adoptium\jdk17'
-    foreach ($home in @($legacy, $valid)) {
-        New-Item -ItemType Directory -Path (Join-Path $home 'bin') -Force | Out-Null
-        New-Item -ItemType File -Path (Join-Path $home 'bin\java.exe') | Out-Null
+    foreach ($candidateHome in @($legacy, $valid)) {
+        New-Item -ItemType Directory -Path (Join-Path $candidateHome 'bin') -Force | Out-Null
+        New-Item -ItemType File -Path (Join-Path $candidateHome 'bin\java.exe') | Out-Null
     }
     Set-Content -LiteralPath (Join-Path $legacy 'release') -Value 'JAVA_VERSION="1.8.0_402"'
     Set-Content -LiteralPath (Join-Path $valid 'release') -Value 'JAVA_VERSION="17.0.17+2"'

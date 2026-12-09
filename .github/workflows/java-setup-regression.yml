@@ -1,0 +1,19 @@
+name: Windows setup regression
+on:
+  pull_request:
+    paths:
+      - "src/Setup-Android.ps1"
+      - "src/Lab.ps1"
+      - "tests/SetupAndKeyboard.Tests.ps1"
+      - ".github/workflows/java-setup-regression.yml"
+permissions:
+  contents: read
+jobs:
+  setup-tests:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run selector and setup tests with Windows PowerShell
+        shell: powershell
+        run: .\tests\SetupAndKeyboard.Tests.ps1

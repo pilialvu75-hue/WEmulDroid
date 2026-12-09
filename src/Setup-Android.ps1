@@ -22,6 +22,22 @@ $imagePackages = @($requestedProfiles | ForEach-Object { $_.Package })
 $toolsUrl = 'https://dl.google.com/android/repository/commandlinetools-win-15859902_latest.zip'
 $toolsSha256 = '90ae805d20434428bffcb699c290860f19bb5f66a67e6b330067e3de801fb04a'
 
+function Read-WEmulDroidJavaMajor([string]$JavaHome) {
+    $metadata = Join-Path $JavaHome 'release'
+    if (-not (Test-Path -LiteralPath $metadata -PathType Leaf)) { return $null }
+    try {
+        $line = Get-Content -LiteralPath $metadata -TotalCount 64 -ErrorAction Stop |
+            Where-Object { $_ -match '^\s*JAVA_VERSION\s*=' } | Select-Object -First 1
+        if ($line -notmatch '^\s*JAVA_VERSION\s*=\s*"(?<version>[^"]+)"\s*$') { return $null }
+        if ($Matches['version'] -notmatch '^(?:1\.)?(?<major>[0-9]+)(?:[.\-+]|$)') { return $null }
+        [int]$major = 0
+        if ([int]::TryParse($Matches['major'], [ref]$major)) { return $major }
+    } catch {
+        # An unreadable or malformed JDK must not hide a valid later candidate.
+    }
+    return $null
+}
+
 function Find-JavaHome {
     $candidates = New-Object System.Collections.Generic.List[string]
     if ($env:JAVA_HOME) { $candidates.Add($env:JAVA_HOME) }
@@ -35,14 +51,17 @@ function Find-JavaHome {
             }
         }
     }
-    $javaCmd = Get-Command java.exe -ErrorAction SilentlyContinue
+    $javaCmd = Get-Command java.exe -CommandType Application -ErrorAction SilentlyContinue
     if ($javaCmd) {
         $candidates.Add((Split-Path -Parent (Split-Path -Parent $javaCmd.Source)))
     }
     foreach ($candidate in $candidates) {
-        if ($candidate -and (Test-Path -LiteralPath (Join-Path $candidate 'bin\java.exe'))) {
-            return $candidate
-        }
+        if (-not $candidate) { continue }
+        $candidate = $candidate.Trim().Trim('"')
+        if (-not $candidate) { continue }
+        if (-not (Test-Path -LiteralPath (Join-Path $candidate 'bin\java.exe') -PathType Leaf)) { continue }
+        $major = Read-WEmulDroidJavaMajor $candidate
+        if ($null -ne $major -and $major -ge 17) { return $candidate }
     }
     return $null
 }
